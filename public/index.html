@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>vanity-gpu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #fffef5;
+    --ink:       #000000;
+    --red:       #ff3333;
+    --green:     #00aa44;
+    --yellow:    #ffaa00;
+    --muted:     #5a5a5a;
+    --rule:      4px solid var(--ink);
+    --rule-thin: 2px solid var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Mono", ui-monospace, "Courier New", monospace; font-size: 14px; line-height: 1.45; }
+  body { padding: 24px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); margin-bottom: 24px; font-size: 13px; }
+  .card { border: var(--rule); background: var(--bg); padding: 16px; margin-bottom: 16px; }
+  .card-title { font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; padding-bottom: 8px; margin-bottom: 12px; border-bottom: var(--rule-thin); }
+  .row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .tabs button {
+    flex: 1; font: inherit; padding: 10px 12px; border: var(--rule-thin); background: var(--bg); cursor: pointer; text-transform: uppercase; font-weight: 600; font-size: 12px;
+  }
+  .tabs button[data-active="true"] { background: var(--ink); color: var(--bg); }
+  label.field { display: block; margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  input[type=text], input[type=number] {
+    width: 100%; font: inherit; padding: 10px 12px; border: var(--rule-thin); background: var(--bg); color: var(--ink);
+  }
+  input:focus { outline: none; border-color: var(--red); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .checkbox { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
+  .checkbox input { width: 16px; height: 16px; accent-color: var(--ink); }
+  .btn { font: inherit; padding: 12px 20px; border: var(--rule); background: var(--ink); color: var(--bg); cursor: pointer; text-transform: uppercase; font-weight: 700; letter-spacing: 1.5px; }
+  .btn:hover { background: var(--bg); color: var(--ink); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn.danger { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .btn.danger:hover { background: var(--bg); color: var(--red); }
+  .btn.ghost  { background: var(--bg); color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: var(--rule); }
+  .stat  { padding: 12px; border-right: var(--rule-thin); }
+  .stat:last-child { border-right: 0; }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; }
+  .stat-value { font-size: 20px; font-weight: 700; margin-top: 4px; word-break: break-word; }
+  .stat-value.warn { color: var(--yellow); }
+  .stat-value.ok   { color: var(--green); }
+  .stat-value.err  { color: var(--red); }
+  .log { background: var(--ink); color: #d2ffd2; padding: 12px; font-size: 12px; line-height: 1.55; height: 280px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+  .log .err  { color: #ff7777; }
+  .log .ok   { color: #66ff99; }
+  .log .meta { color: #ffd45a; }
+  .match { border: 4px solid var(--green); background: #f0fff0; padding: 16px; margin-top: 16px; }
+  .match.danger { border-color: var(--red); background: #fff0f0; }
+  .kv { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; align-items: center; margin: 8px 0; word-break: break-all; }
+  .kv-key { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; }
+  .kv-val { font-weight: 700; font-size: 13px; }
+  .copy-btn { font: inherit; padding: 6px 10px; border: var(--rule-thin); background: var(--bg); cursor: pointer; font-size: 11px; text-transform: uppercase; font-weight: 600; }
+  .copy-btn:hover { background: var(--ink); color: var(--bg); }
+  .copy-btn.copied { background: var(--green); color: var(--bg); border-color: var(--green); }
+  .warn-banner { background: var(--red); color: var(--bg); padding: 10px 14px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; border: var(--rule); margin-bottom: 16px; }
+  .candidates { max-height: 220px; overflow-y: auto; border: var(--rule-thin); }
+  .candidate-row { padding: 8px 12px; border-bottom: 1px solid #ddd; font-size: 12px; display: flex; justify-content: space-between; gap: 12px; }
+  .candidate-row:last-child { border-bottom: 0; }
+  .candidate-row .addr { flex: 1; word-break: break-all; }
+  .candidate-row .score { color: var(--muted); }
+  .toggle-info { font-size: 11px; color: var(--muted); margin-left: 8px; }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .kv { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <h1>vanity-gpu</h1>
+  <div class="sub">profanity2 + Intel Arc OpenCL. local 127.0.0.1 only. nothing written to disk.</div>
+
+  <div class="warn-banner">private keys appear in your browser. close the tab when done.</div>
+
+  <div class="card">
+    <div class="card-title">mode</div>
+    <div class="tabs row">
+      <button data-mode="suffix"  data-active="true">suffix</button>
+      <button data-mode="prefix">prefix</button>
+      <button data-mode="pattern">full pattern (40 chars)</button>
+    </div>
+    <label class="field" id="pattern-label">suffix (hex, 1–40 chars)</label>
+    <input type="text" id="pattern" autocomplete="off" spellcheck="false" placeholder="e.g. 999999999" maxlength="40" />
+    <div class="hint" id="pattern-hint">address ending in the chosen suffix.</div>
+    <label class="checkbox">
+      <input type="checkbox" id="contract" />
+      <span>contract address mode (score the CREATE address of this account's first deploy)</span>
+    </label>
+  </div>
+
+  <div class="row" style="gap:8px;">
+    <button class="btn" id="start-btn">start mining</button>
+    <button class="btn danger" id="stop-btn" disabled>stop</button>
+    <button class="btn ghost" id="clear-btn">clear log</button>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <div class="card-title">live status</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">state</div><div class="stat-value" id="stat-state">idle</div></div>
+      <div class="stat"><div class="stat-label">hashrate</div><div class="stat-value" id="stat-speed">—</div></div>
+      <div class="stat"><div class="stat-label">candidates</div><div class="stat-value" id="stat-count">0</div></div>
+      <div class="stat"><div class="stat-label">elapsed</div><div class="stat-value" id="stat-elapsed">0s</div></div>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">candidates (intermediate scores)</div>
+    <div class="candidates" id="candidates"><div class="candidate-row" style="color:var(--muted)">no candidates yet</div></div>
+  </div>
+
+  <div id="match-host"></div>
+
+  <script>
+  (function () {
+    const state = {
+      mode: "suffix",
+      jobId: null,
+      es: null,
+      startTs: 0,
+      count: 0,
+      tickHandle: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const logEl = $("log");
+    const candEl = $("candidates");
+    const startBtn = $("start-btn");
+    const stopBtn  = $("stop-btn");
+
+    function setState(text, cls) {
+      const el = $("stat-state");
+      el.textContent = text;
+      el.className = "stat-value" + (cls ? " " + cls : "");
+    }
+
+    function logLine(txt, cls) {
+      const line = document.createElement("div");
+      if (cls) line.className = cls;
+      line.textContent = "[" + new Date().toLocaleTimeString() + "] " + txt;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setModeUI(mode) {
+      state.mode = mode;
+      document.querySelectorAll(".tabs button").forEach(b => {
+        b.dataset.active = (b.dataset.mode === mode) ? "true" : "false";
+      });
+      const label = $("pattern-label");
+      const hint = $("pattern-hint");
+      const inp = $("pattern");
+      if (mode === "suffix")  { label.textContent = "suffix (hex, 1–40 chars)"; hint.textContent = "address ending in the chosen suffix. each extra char = 16× longer mine."; inp.placeholder = "e.g. 999999999"; }
+      if (mode === "prefix")  { label.textContent = "prefix (hex, 1–40 chars)"; hint.textContent = "address starting with the chosen prefix. each extra char = 16× longer mine."; inp.placeholder = "e.g. deadbeef"; }
+      if (mode === "pattern") { label.textContent = "full pattern (exactly 40 chars, X = wildcard)"; hint.textContent = "positional pattern across all 40 hex chars. e.g. deadXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXbeef"; inp.placeholder = "deadXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXbeef"; }
+    }
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.addEventListener("click", () => setModeUI(b.dataset.mode));
+    });
+
+    function copyToClipboard(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "copied";
+        btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1400);
+      });
+    }
+
+    function elapsedTick() {
+      const sec = ((Date.now() - state.startTs) / 1000);
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      $("stat-elapsed").textContent = (m > 0 ? m + "m " : "") + s + "s";
+    }
+
+    function reset() {
+      $("stat-speed").textContent = "—";
+      $("stat-count").textContent = "0";
+      $("stat-elapsed").textContent = "0s";
+      candEl.innerHTML = '<div class="candidate-row" style="color:var(--muted)">no candidates yet</div>';
+      $("match-host").innerHTML = "";
+      state.count = 0;
+    }
+
+    function addCandidate(d) {
+      if (state.count === 0) candEl.innerHTML = "";
+      state.count++;
+      $("stat-count").textContent = String(state.count);
+      const row = document.createElement("div");
+      row.className = "candidate-row";
+      row.innerHTML = '<span class="addr"></span><span class="score"></span>';
+      row.querySelector(".addr").textContent = d.address;
+      row.querySelector(".score").textContent = "score " + (d.score ?? "?") + " @ " + Math.round(d.elapsedSec) + "s";
+      candEl.prepend(row);
+    }
+
+    function showMatch(d) {
+      const host = $("match-host");
+      const card = document.createElement("div");
+      card.className = "match";
+      card.innerHTML = `
+        <div class="card-title" style="color:var(--green);border-bottom:2px solid var(--green)">match — verified locally</div>
+        <div class="kv"><span class="kv-key">address</span><span class="kv-val" id="m-addr"></span><button class="copy-btn" data-copy="addr">copy</button></div>
+        <div class="kv"><span class="kv-key">private key</span><span class="kv-val" id="m-priv"></span><button class="copy-btn" data-copy="priv">copy</button></div>
+        <div class="kv"><span class="kv-key">elapsed</span><span class="kv-val" id="m-elapsed"></span><span></span></div>
+        <div class="hint" style="margin-top:12px">verify by importing this key into a wallet and confirming the address matches before you send any funds. close this tab when finished.</div>
+      `;
+      host.appendChild(card);
+      card.querySelector("#m-addr").textContent = d.address;
+      card.querySelector("#m-priv").textContent = d.privkey;
+      card.querySelector("#m-elapsed").textContent = (d.elapsedSec).toFixed(2) + "s";
+      card.querySelectorAll(".copy-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          const which = b.dataset.copy;
+          copyToClipboard(which === "addr" ? d.address : d.privkey, b);
+        });
+      });
+    }
+
+    async function startMining() {
+      const pattern = $("pattern").value.trim();
+      if (!pattern) { logLine("pattern is required", "err"); return; }
+      reset();
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      setState("starting", "warn");
+      logLine("posting /api/mine mode=" + state.mode + " pattern=" + pattern, "meta");
+      let r;
+      try {
+        const resp = await fetch("/api/mine", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: state.mode, pattern, contract: $("contract").checked }),
+        });
+        r = await resp.json();
+        if (!resp.ok) throw new Error(r.error || "mine request failed");
+      } catch (e) {
+        logLine("error: " + e.message, "err");
+        setState("error", "err");
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        return;
+      }
+      state.jobId = r.id;
+      state.startTs = Date.now();
+      if (state.tickHandle) clearInterval(state.tickHandle);
+      state.tickHandle = setInterval(elapsedTick, 500);
+
+      state.es = new EventSource("/api/stream/" + state.jobId);
+      state.es.addEventListener("init", (e) => {
+        const d = JSON.parse(e.data);
+        logLine("init: " + d.phase, "meta");
+        setState(d.phase, "warn");
+      });
+      state.es.addEventListener("speed", (e) => {
+        const d = JSON.parse(e.data);
+        $("stat-speed").textContent = d.mhs.toFixed(1) + " MH/s";
+        if ($("stat-state").textContent !== "mining") setState("mining", "warn");
+      });
+      state.es.addEventListener("candidate", (e) => {
+        const d = JSON.parse(e.data);
+        addCandidate(d);
+        logLine("candidate score=" + d.score + " " + d.address);
+      });
+      state.es.addEventListener("match", (e) => {
+        const d = JSON.parse(e.data);
+        logLine("match: " + d.address + " in " + d.elapsedSec.toFixed(2) + "s", "ok");
+        showMatch(d);
+        setState("matched", "ok");
+      });
+      state.es.addEventListener("error", (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          logLine("error: " + d.message, "err");
+        } catch {
+          logLine("stream lost", "err");
+        }
+      });
+      state.es.addEventListener("end", (e) => {
+        const d = JSON.parse(e.data || "{}");
+        logLine("ended: " + (d.reason || "unknown"), "meta");
+        if ($("stat-state").textContent !== "matched") setState("stopped", d.reason === "match" ? "ok" : "err");
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        if (state.tickHandle) { clearInterval(state.tickHandle); state.tickHandle = null; }
+        if (state.es) { try { state.es.close(); } catch {} state.es = null; }
+      });
+    }
+
+    async function stopMining() {
+      if (!state.jobId) return;
+      stopBtn.disabled = true;
+      try {
+        await fetch("/api/stop/" + state.jobId, { method: "POST" });
+        logLine("stop sent", "meta");
+      } catch (e) {
+        logLine("stop failed: " + e.message, "err");
+      }
+    }
+
+    startBtn.addEventListener("click", startMining);
+    stopBtn.addEventListener("click", stopMining);
+    $("clear-btn").addEventListener("click", () => { logEl.innerHTML = ""; });
+
+    setModeUI("suffix");
+  })();
+  </script>
+</body>
+</html>

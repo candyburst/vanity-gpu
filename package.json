@@ -1,0 +1,14 @@
+{
+  "name": "vanity-gpu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone GPU vanity-address miner with brutalist web UI. Wraps profanity2.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ethers": "^6.13.0"
+  }
+}
